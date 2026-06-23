@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1410">
+<title>Unhooked — Quit Nicotine</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#0f1410; --card:#19211b; --card2:#212b23; --accent:#34d399; --accent2:#6ee7b7;
+    --warn:#ff7675; --gold:#fbbf24; --text:#eef3ee; --muted:#8fa091; --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    display:flex; justify-content:center;
+  }
+  #app{ width:100%; max-width:480px; min-height:100vh; display:flex; flex-direction:column;
+    padding:env(safe-area-inset-top,0) 18px env(safe-area-inset-bottom,0); }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:18px 0 6px; }
+  .brand{font-weight:800; font-size:18px; letter-spacing:.2px; display:flex; align-items:center; gap:8px;}
+  .iconbtn{ background:var(--card); border:none; color:var(--text); width:38px; height:38px;
+    border-radius:12px; font-size:18px; display:flex; align-items:center; justify-content:center; }
+  .screen{flex:1; display:flex; flex-direction:column; padding-bottom:24px;}
+  .hidden{display:none !important;}
+  .step-title{font-size:22px; font-weight:800; margin:18px 0 6px;}
+  .step-sub{color:var(--muted); font-size:14px; margin-bottom:18px; line-height:1.4;}
+  .backrow{display:flex; align-items:center; gap:10px; padding-top:10px;}
+  .backrow button{background:none; border:none; color:var(--muted); font-size:22px;}
+  textarea, input[type=text], input[type=number], input[type=time], input[type=date], select{
+    width:100%; background:var(--card); border:1px solid #2a352c; color:var(--text);
+    border-radius:14px; padding:14px; font-size:15px; resize:none; font-family:inherit;
+  }
+  .primary-btn{ background:var(--accent); color:#0f1410; border:none; padding:15px; width:100%;
+    border-radius:14px; font-size:16px; font-weight:800; margin-top:10px; }
+  .primary-btn:disabled{opacity:.4;}
+  .ghost-btn{ background:transparent; color:var(--muted); border:none; padding:12px;
+    width:100%; font-size:14px; margin-top:6px; }
+  .warn-btn{ background:var(--warn); color:#1a0f0f; border:none; padding:14px; width:100%;
+    border-radius:14px; font-size:15px; font-weight:700; margin-top:10px; }
+  .chiprow{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;}
+  .chip{ background:var(--card); border:1px solid #2a352c; color:var(--text); padding:10px 14px;
+    border-radius:20px; font-size:13px; }
+  .chip.selected{ background:var(--accent); color:#0f1410; border-color:var(--accent); font-weight:700; }
+  .qa-block{margin-bottom:16px;}
+  .qa-block label{font-size:14px; font-weight:600; display:block; margin-bottom:8px;}
+  .progressdots{display:flex; gap:6px; margin:14px 0 4px;}
+  .progressdots div{flex:1; height:4px; border-radius:2px; background:var(--card);}
+  .progressdots div.on{background:var(--accent);}
+
+  /* HOME */
+  .hero-card{ background:linear-gradient(135deg,var(--accent),#0e8f63); color:#06150d;
+    border-radius:var(--radius); padding:20px; margin:8px 0 14px; }
+  .hero-time{font-size:34px; font-weight:800; letter-spacing:.5px;}
+  .hero-label{font-size:12px; opacity:.85; margin-top:2px;}
+  .stats-row{display:flex; gap:10px; margin-bottom:14px;}
+  .stat{ flex:1; background:var(--card); border-radius:14px; padding:12px; text-align:center; }
+  .stat b{display:block; font-size:18px;}
+  .stat span{font-size:11px; color:var(--muted);}
+  .milestone-card{ background:var(--card); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+  .milestone-card .mtitle{font-weight:700; font-size:14px; margin-bottom:8px;}
+  .barbg{height:8px; border-radius:4px; background:var(--card2); overflow:hidden;}
+  .barfg{height:8px; background:var(--accent);}
+  .milestone-card .msub{font-size:12px; color:var(--muted); margin-top:8px;}
+  .sos-wrap{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; margin:18px 0;}
+  .sos-btn{ width:170px; height:170px; border-radius:50%; border:none;
+    background:radial-gradient(circle at 35% 30%,var(--accent2),var(--accent));
+    color:#06150d; font-size:17px; font-weight:800; line-height:1.3;
+    box-shadow:0 10px 30px rgba(52,211,153,.35); }
+  .sos-sub{color:var(--muted); font-size:12px; text-align:center; max-width:260px;}
+  .navgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;}
+  .navgrid button{ background:var(--card); color:var(--text); border:none; padding:14px;
+    border-radius:14px; font-size:14px; font-weight:600; text-align:left; }
+  .navgrid button small{display:block; color:var(--muted); font-weight:400; font-size:11px; margin-top:2px;}
+
+  /* toolgrid */
+  .toolgrid{display:flex; flex-direction:column; gap:12px; margin-top:8px;}
+  .toolcard{ background:var(--card); border:1px solid #213027; border-radius:var(--radius);
+    padding:16px; text-align:left; display:flex; align-items:flex-start; gap:14px; width:100%; }
+  .toolcard .emoji{font-size:26px;}
+  .toolcard h3{margin:0 0 4px; font-size:16px;}
+  .toolcard p{margin:0; font-size:13px; color:var(--muted);}
+
+  /* breathing */
+  .breath-circle{ width:160px; height:160px; border-radius:50%; margin:24px auto;
+    background:radial-gradient(circle,var(--accent2),var(--accent)); color:#06150d;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;
+    transition:transform 4s ease-in-out; }
+  .grow{transform:scale(1.35);} .shrink{transform:scale(.85);}
+
+  /* wave timer */
+  .wave-wrap{position:relative; height:160px; margin:18px 0; border-radius:14px; overflow:hidden; background:var(--card);}
+  .wave-fill{position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg,var(--accent2),var(--accent)); transition:height 1s linear;}
+  .wave-time{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:34px; font-weight:800; color:#06150d; mix-blend-mode:difference;}
+  .wave-caption{text-align:center; font-size:13px; color:var(--muted); margin-top:4px;}
+
+  .intensity-row{display:flex; gap:6px; margin-top:8px;}
+  .intensity-row button{ flex:1; padding:12px 0; border-radius:10px; border:1px solid #2a352c;
+    background:var(--card); color:var(--text); font-weight:700; }
+  .intensity-row button.selected{background:var(--accent); color:#06150d; border-color:var(--accent);}
+
+  .done-wrap{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px;}
+  .done-emoji{font-size:54px;}
+
+  /* history */
+  .entry{ background:var(--card); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .entry .meta{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .entry .txt{font-size:14px;}
+  .badge{ display:inline-block; font-size:11px; padding:2px 8px; border-radius:8px;
+    background:var(--card2); color:var(--accent2); margin-right:6px; }
+  .badge.slip{color:var(--warn);}
+  .empty-state{color:var(--muted); text-align:center; margin-top:40px; font-size:14px;}
+
+  .settings-row{ background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:12px;
+    display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .settings-row span{font-size:14px;}
+
+  .timeline{position:relative; padding-left:22px;}
+  .timeline::before{content:""; position:absolute; left:6px; top:4px; bottom:4px; width:2px; background:var(--card2);}
+  .tl-item{position:relative; margin-bottom:18px;}
+  .tl-dot{position:absolute; left:-22px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--card2); border:2px solid var(--card2);}
+  .tl-dot.done{background:var(--accent); border-color:var(--accent);}
+  .tl-title{font-weight:700; font-size:14px;}
+  .tl-sub{font-size:12px; color:var(--muted); margin-top:2px;}
+
+  .badge-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .badge-tile{ background:var(--card); border-radius:14px; padding:14px; text-align:center; }
+  .badge-tile.locked{opacity:.35;}
+  .badge-tile .bemoji{font-size:30px;}
+  .badge-tile .bname{font-size:12px; font-weight:700; margin-top:6px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar hidden" id="topbar">
+    <div class="brand">🌿 Unhooked</div>
+    <button class="iconbtn" id="settingsBtn2">⚙️</button>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="screen" id="screen-ob-welcome">
+    <div class="step-title" style="margin-top:60px; font-size:28px;">🌿 Unhooked</div>
+    <div class="step-sub">An evidence-based plan to quit nicotine — at your pace, with no shame if you slip.</div>
+    <div class="qa-block">
+      <p style="font-size:13px; color:var(--muted); line-height:1.5;">Built on what actually works in research: urge-surfing through cravings (they peak in minutes), CBT thought tools, a personalized quit plan, and tracking the wins that keep you going.</p>
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obStartBtn">Let's set up your plan</button>
+  </div>
+
+  <div class="screen hidden" id="screen-ob-product">
+    <div class="progressdots"><div class="on"></div><div></div><div></div><div></div><div></div></div>
+    <div class="step-title">What do you use?</div>
+    <div class="step-sub">This helps tailor your milestones and tools.</div>
+    <div class="chiprow" id="productChips">
+      <button class="chip" data-v="cigarettes">🚬 Cigarettes</button>
+      <button class="chip" data-v="vape">💨 Vape</button>
+      <button class="chip" data-v="pouches">🟢 Pouches / snus</button>
+      <button class="chip" data-v="other">📦 Other</button>
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obProductNext" disabled>Continue</button>
+  </div>
+
+  <div class="screen hidden" id="screen-ob-usage">
+    <div class="progressdots"><div class="on"></div><div class="on"></div><div></div><div></div><div></div></div>
+    <div class="step-title">Your usual amount</div>
+    <div class="step-sub">Rough numbers are fine — you can change these later.</div>
+    <div class="qa-block">
+      <label id="usageLabel">Units per day (e.g. cigarettes, pods, pouches)</label>
+      <input type="number" id="dailyUnits" min="1" value="10">
+    </div>
+    <div class="qa-block">
+      <label>Cost per unit</label>
+      <input type="number" id="unitCost" min="0" step="0.01" value="0.50">
+    </div>
+    <div class="qa-block">
+      <label>Currency symbol</label>
+      <input type="text" id="currency" value="$" maxlength="3">
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obUsageNext">Continue</button>
+  </div>
+
+  <div class="screen hidden" id="screen-ob-why">
+    <div class="progressdots"><div class="on"></div><div class="on"></div><div class="on"></div><div></div><div></div></div>
+    <div class="step-title">Why now?</div>
+    <div class="step-sub">Write your real reason. You'll see this again the moment a craving hits — that's intentional.</div>
+    <textarea id="motivationInput" rows="3" placeholder="e.g. I want to actually be able to run with my kids"></textarea>
+    <div class="qa-block" style="margin-top:18px;">
+      <label>Your biggest trigger — and your plan for it</label>
+      <div class="step-sub" style="margin-bottom:8px;">"If ___ happens, I will ___ instead." Planning this now makes you far more likely to follow through.</div>
+      <textarea id="ifThenInput" rows="2" placeholder="If I finish a meal, I will chew gum and step outside for air instead."></textarea>
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obWhyNext">Continue</button>
+  </div>
+
+  <div class="screen hidden" id="screen-ob-approach">
+    <div class="progressdots"><div class="on"></div><div class="on"></div><div class="on"></div><div class="on"></div><div></div></div>
+    <div class="step-title">Pick your approach</div>
+    <div class="step-sub">Both are backed by research. Go with what feels realistic.</div>
+    <div class="toolgrid">
+      <button class="toolcard" data-approach="cold">
+        <div class="emoji">🚀</div>
+        <div><h3>Quit now</h3><p>Stop completely today. The cleanest break — withdrawal peaks around day 3 and fades within 2-4 weeks.</p></div>
+      </button>
+      <button class="toolcard" data-approach="taper">
+        <div class="emoji">📉</div>
+        <div><h3>Gradual taper</h3><p>Cut your daily amount on a schedule over 2-4 weeks, then quit. Good if cold turkey feels too steep.</p></div>
+      </button>
+    </div>
+    <div id="taperWeeksWrap" class="qa-block hidden" style="margin-top:14px;">
+      <label>Taper length</label>
+      <select id="taperWeeks">
+        <option value="2">2 weeks</option>
+        <option value="3" selected>3 weeks</option>
+        <option value="4">4 weeks</option>
+      </select>
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obApproachNext" disabled>Continue</button>
+  </div>
+
+  <div class="screen hidden" id="screen-ob-confirm">
+    <div class="progressdots"><div class="on"></div><div class="on"></div><div class="on"></div><div class="on"></div><div class="on"></div></div>
+    <div class="step-title">You're set</div>
+    <div class="step-sub" id="obSummary"></div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="obFinishBtn">Start my quit</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen hidden" id="screen-home">
+    <div class="hero-card">
+      <div class="hero-time" id="cleanTime">0d 0h</div>
+      <div class="hero-label">nicotine-free</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><b id="statMoney">$0</b><span>saved</span></div>
+      <div class="stat"><b id="statAvoided">0</b><span>units avoided</span></div>
+      <div class="stat"><b id="statBeaten">0</b><span>cravings beaten</span></div>
+    </div>
+    <div class="milestone-card">
+      <div class="mtitle" id="nextMilestoneTitle">Next milestone</div>
+      <div class="barbg"><div class="barfg" id="nextMilestoneBar" style="width:0%"></div></div>
+      <div class="msub" id="nextMilestoneSub"></div>
+    </div>
+    <div class="sos-wrap">
+      <button class="sos-btn" id="sosBtn">Craving<br>hit me</button>
+      <div class="sos-sub">Tap now. Most urges peak and fade within 3–5 minutes — we'll ride it out together.</div>
+    </div>
+    <div class="navgrid">
+      <button id="planBtn">📅 My Plan<small>Milestones & quit details</small></button>
+      <button id="toolboxBtn">🧰 Toolbox<small>Breathing, reframe, distractions</small></button>
+      <button id="historyBtn">📜 History<small>Cravings & trigger patterns</small></button>
+      <button id="badgesBtn">🏅 Badges<small>Your milestones earned</small></button>
+    </div>
+  </div>
+
+  <!-- SOS FLOW STEP 1: CHECK IN -->
+  <div class="screen hidden" id="screen-sos-checkin">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">What's going on?</div>
+    <div class="step-sub" id="motivationReminder"></div>
+    <div class="qa-block">
+      <label>How strong is the urge?</label>
+      <div class="intensity-row" id="intensityRow"></div>
+    </div>
+    <div class="qa-block">
+      <label>What triggered it?</label>
+      <div class="chiprow" id="triggerChips">
+        <button class="chip" data-v="stress">😣 Stress</button>
+        <button class="chip" data-v="social">🍻 Social</button>
+        <button class="chip" data-v="afterMeal">🍽️ After meal</button>
+        <button class="chip" data-v="boredom">😐 Boredom</button>
+        <button class="chip" data-v="habit">🔁 Habit / routine</button>
+        <button class="chip" data-v="other">❓ Other</button>
+      </div>
+    </div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="sosCheckinNext">Ride it out</button>
+  </div>
+
+  <!-- SOS FLOW STEP 2: WAVE TIMER -->
+  <div class="screen hidden" id="screen-sos-wave">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-checkin">←</button></div>
+    <div class="step-title">Ride the wave</div>
+    <div class="step-sub">Cravings rise, peak, then fall — like a wave. They almost always pass within a few minutes whether or not you act on them. Just notice it, don't fight it.</div>
+    <div class="wave-wrap"><div class="wave-fill" id="waveFill" style="height:0%"></div><div class="wave-time" id="waveTime">3:00</div></div>
+    <div class="wave-caption" id="waveCaption">Breathe. The wave is cresting.</div>
+    <div style="flex:1;"></div>
+    <button class="primary-btn" id="waveToolsBtn">Use a tool while I wait</button>
+    <button class="ghost-btn" id="waveSkipBtn">Skip — I'm okay now</button>
+  </div>
+
+  <!-- SOS FLOW STEP 3: TOOL PICKER -->
+  <div class="screen hidden" id="screen-sos-tools">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-wave">←</button></div>
+    <div class="step-title">Pick a tool</div>
+    <div class="step-sub">Any of these works. Use as many as you need.</div>
+    <div class="toolgrid">
+      <button class="toolcard" data-tool="breathe">
+        <div class="emoji">🌬️</div>
+        <div><h3>Breathe it down</h3><p>4-7-8 breathing to calm your nervous system fast.</p></div>
+      </button>
+      <button class="toolcard" data-tool="reframe">
+        <div class="emoji">🔍</div>
+        <div><h3>Challenge the thought</h3><p>CBT-style questions for "I need this" thoughts.</p></div>
+      </button>
+      <button class="toolcard" data-tool="distract">
+        <div class="emoji">⚡</div>
+        <div><h3>Quick distraction</h3><p>A short physical action to break the urge's grip.</p></div>
+      </button>
+      <button class="toolcard" data-tool="why">
+        <div class="emoji">💛</div>
+        <div><h3>Remember why</h3><p>Re-read your reason and your if-then plan.</p></div>
+      </button>
+    </div>
+    <button class="ghost-btn" id="toolsBackToWave">Back to the wave</button>
+  </div>
+
+  <!-- TOOL: BREATHE -->
+  <div class="screen hidden" id="screen-tool-breathe">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-tools">←</button></div>
+    <div class="step-title">Breathe it down</div>
+    <div class="step-sub" id="breathLabel">In for 4, hold for 7, out for 8. Follow the circle.</div>
+    <div class="breath-circle" id="breathCircle">In</div>
+    <button class="primary-btn" id="breatheDoneBtn">I feel calmer</button>
+  </div>
+
+  <!-- TOOL: REFRAME -->
+  <div class="screen hidden" id="screen-tool-reframe">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-tools">←</button></div>
+    <div class="step-title">Challenge the thought</div>
+    <div class="qa-block">
+      <label>1. What does the urge make you believe right now?</label>
+      <textarea id="rf1" rows="2" placeholder="I can't focus without it"></textarea>
+    </div>
+    <div class="qa-block">
+      <label>2. Is that actually true — or just what nicotine withdrawal feels like?</label>
+      <textarea id="rf2" rows="2"></textarea>
+    </div>
+    <div class="qa-block">
+      <label>3. How will you feel about this urge in 10 minutes either way?</label>
+      <textarea id="rf3" rows="2"></textarea>
+    </div>
+    <button class="primary-btn" id="reframeDoneBtn">Done</button>
+  </div>
+
+  <!-- TOOL: DISTRACT -->
+  <div class="screen hidden" id="screen-tool-distract">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-tools">←</button></div>
+    <div class="step-title">Quick distraction</div>
+    <div class="step-sub">Pick one and actually do it — physical action interrupts the urge loop.</div>
+    <div class="toolgrid" id="distractList">
+      <button class="toolcard" data-d="water"><div class="emoji">💧</div><div><h3>Drink a full glass of water</h3><p>Slowly. Notice the temperature.</p></div></button>
+      <button class="toolcard" data-d="walk"><div class="emoji">🚶</div><div><h3>Step outside for 2 minutes</h3><p>Change your environment, change the signal.</p></div></button>
+      <button class="toolcard" data-d="text"><div class="emoji">💬</div><div><h3>Text someone</h3><p>Tell them you're riding out a craving right now.</p></div></button>
+      <button class="toolcard" data-d="hands"><div class="emoji">✋</div><div><h3>Busy your hands</h3><p>Squeeze something, doodle, fidget for 60 seconds.</p></div></button>
+    </div>
+    <button class="primary-btn" id="distractDoneBtn">Done</button>
+  </div>
+
+  <!-- TOOL: WHY -->
+  <div class="screen hidden" id="screen-tool-why">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-tools">←</button></div>
+    <div class="step-title">Remember why</div>
+    <div class="milestone-card">
+      <div class="mtitle">Your reason</div>
+      <div class="step-sub" id="whyMotivation" style="margin:0;"></div>
+    </div>
+    <div class="milestone-card">
+      <div class="mtitle">Your plan for this</div>
+      <div class="step-sub" id="whyIfThen" style="margin:0;"></div>
+    </div>
+    <button class="primary-btn" id="whyDoneBtn">Back to it</button>
+  </div>
+
+  <!-- SOS OUTCOME -->
+  <div class="screen hidden" id="screen-sos-outcome">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-tools">←</button></div>
+    <div class="step-title">How did it go?</div>
+    <div class="step-sub">No judgment either way — be honest, it's just data for your plan.</div>
+    <button class="primary-btn" id="outcomeWinBtn">I rode it out — no nicotine 💪</button>
+    <button class="warn-btn" id="outcomeSlipBtn">I used nicotine</button>
+  </div>
+
+  <!-- WIN -->
+  <div class="screen hidden" id="screen-win">
+    <div class="done-wrap">
+      <div class="done-emoji">✨</div>
+      <div class="step-title">Craving beaten</div>
+      <div class="step-sub">That urge is gone, and you didn't act on it. Every one of these rewires the habit a little more.</div>
+      <button class="primary-btn" id="winHomeBtn" style="max-width:240px;">Back home</button>
+    </div>
+  </div>
+
+  <!-- SLIP -->
+  <div class="screen hidden" id="screen-slip">
+    <div class="backrow"><button class="backTo" data-target="screen-sos-outcome">←</button></div>
+    <div class="step-title">That happened — and it's okay</div>
+    <div class="step-sub">One slip doesn't undo your progress or mean you've failed. People who quit successfully usually have a few of these. What matters is what you do next.</div>
+    <div class="qa-block">
+      <label>What happened, briefly? (optional)</label>
+      <textarea id="slipNote" rows="2"></textarea>
+    </div>
+    <div class="qa-block">
+      <label>One thing to try differently next time</label>
+      <textarea id="slipLesson" rows="2"></textarea>
+    </div>
+    <button class="primary-btn" id="slipContinueBtn">Restart my clean streak</button>
+    <div class="step-sub" style="margin-top:6px;">Your total cravings-beaten count and money-saved history are kept — only your current streak resets.</div>
+  </div>
+
+  <!-- TOOLBOX (standalone) -->
+  <div class="screen hidden" id="screen-toolbox">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">Toolbox</div>
+    <div class="step-sub">Use these any time, craving or not.</div>
+    <div class="toolgrid">
+      <button class="toolcard" data-tool="breathe"><div class="emoji">🌬️</div><div><h3>Breathing</h3><p>4-7-8 calming breath</p></div></button>
+      <button class="toolcard" data-tool="reframe"><div class="emoji">🔍</div><div><h3>Thought reframe</h3><p>CBT-style journal</p></div></button>
+      <button class="toolcard" data-tool="distract"><div class="emoji">⚡</div><div><h3>Distractions</h3><p>Quick physical resets</p></div></button>
+      <button class="toolcard" data-tool="why"><div class="emoji">💛</div><div><h3>My why</h3><p>Reason & if-then plan</p></div></button>
+    </div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="screen hidden" id="screen-plan">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">My Plan</div>
+    <div class="milestone-card">
+      <div class="mtitle">Quit date</div>
+      <div class="step-sub" id="planQuitInfo" style="margin:0;"></div>
+    </div>
+    <div class="milestone-card" id="taperCard" style="display:none;">
+      <div class="mtitle">Taper schedule</div>
+      <div id="taperList" style="font-size:13px; color:var(--muted);"></div>
+    </div>
+    <div class="step-title" style="font-size:16px; margin-top:20px;">Health timeline</div>
+    <div class="timeline" id="milestoneTimeline"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="screen hidden" id="screen-history">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">History</div>
+    <div class="milestone-card" id="insightCard" style="display:none;">
+      <div class="mtitle">Pattern spotted</div>
+      <div class="step-sub" id="insightText" style="margin:0;"></div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- BADGES -->
+  <div class="screen hidden" id="screen-badges">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">Badges</div>
+    <div class="badge-grid" id="badgeGrid"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen hidden" id="screen-settings">
+    <div class="backrow"><button class="backToHome">←</button></div>
+    <div class="step-title">Settings</div>
+    <div class="qa-block">
+      <label>Daily units (before quitting)</label>
+      <input type="number" id="setDailyUnits">
+    </div>
+    <div class="qa-block">
+      <label>Cost per unit</label>
+      <input type="number" id="setUnitCost" step="0.01">
+    </div>
+    <div class="qa-block">
+      <label>Currency symbol</label>
+      <input type="text" id="setCurrency" maxlength="3">
+    </div>
+    <div class="qa-block">
+      <label>My reason</label>
+      <textarea id="setMotivation" rows="2"></textarea>
+    </div>
+    <div class="qa-block">
+      <label>My if-then plan</label>
+      <textarea id="setIfThen" rows="2"></textarea>
+    </div>
+    <button class="primary-btn" id="saveSettingsBtn">Save</button>
+    <div class="settings-row" style="margin-top:20px;">
+      <span>Clear all data</span>
+      <button id="clearDataBtn" style="background:var(--warn); color:#1a0f0f; border:none; padding:8px 12px; border-radius:10px; font-weight:700;">Clear</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = "unhooked_state_v1";
+
+const MS_HOUR = 3600000, MS_DAY = 86400000;
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch{ return null; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+let state = load() || {
+  profile: null,           // {product, dailyUnits, unitCost, currency, motivation, ifThen, approach, taperWeeks}
+  quitStart: null,         // ISO of current streak start
+  firstStart: null,        // ISO of very first attempt
+  totalBeaten: 0,
+  cravings: [],            // {date, intensity, trigger, toolsUsed:[], outcome:'win'|'slip', note, lesson}
+  badgesUnlocked: [],
+  ob: { product:null, approach:null }
+};
+
+const MILESTONES = [
+  {h: 20/60, key:"hr", title:"Heart rate normalizes", desc:"20 minutes — your heart rate and blood pressure drop back toward normal."},
+  {h: 12, key:"co", title:"Carbon monoxide clears", desc:"12 hours — CO in your blood drops to normal, oxygen flow improves.", product:"cigarettes"},
+  {h: 48, key:"taste", title:"Taste & smell sharpen", desc:"48 hours — nerve endings start regrowing; taste and smell improve."},
+  {h: 72, key:"nicotine", title:"Nicotine fully cleared", desc:"72 hours — nicotine is out of your body. Withdrawal often peaks now, then eases."},
+  {h: 24*14, key:"circulation", title:"Circulation & lung function improve", desc:"2 weeks — walking and exercise get noticeably easier."},
+  {h: 24*30, key:"cilia", title:"Coughing decreases", desc:"1 month — lung cilia regrow, reducing coughing and infection risk."},
+  {h: 24*30*3, key:"cravings", title:"Cravings fade sharply", desc:"3 months — nicotine receptors in the brain return closer to normal; urges are far less frequent."},
+  {h: 24*365, key:"heart", title:"Heart disease risk halved", desc:"1 year — your risk of coronary heart disease is about half that of someone who still uses nicotine.", product:"cigarettes"},
+  {h: 24*365*5, key:"stroke", title:"Stroke risk drops", desc:"5 years — stroke risk falls toward that of a non-smoker.", product:"cigarettes"},
+  {h: 24*365*10, key:"cancer", title:"Cancer risk drops sharply", desc:"10 years — lung cancer death rate is about half that of a smoker.", product:"cigarettes"},
+];
+
+function applicableMilestones(){
+  const p = state.profile && state.profile.product;
+  return MILESTONES.filter(m => !m.product || m.product === p);
+}
+
+const BADGES = [
+  {key:"day1", emoji:"🌅", name:"24 hours", check: h => h >= 24},
+  {key:"day3", emoji:"🔥", name:"3 days", check: h => h >= 72},
+  {key:"week1", emoji:"🗓️", name:"1 week", check: h => h >= 24*7},
+  {key:"month1", emoji:"🌳", name:"1 month", check: h => h >= 24*30},
+  {key:"month3", emoji:"🏆", name:"3 months", check: h => h >= 24*30*3},
+  {key:"year1", emoji:"💎", name:"1 year", check: h => h >= 24*365},
+  {key:"beat5", emoji:"⚡", name:"5 cravings beaten", check: (h,b) => b >= 5},
+  {key:"beat25", emoji:"🛡️", name:"25 cravings beaten", check: (h,b) => b >= 25},
+  {key:"beat100", emoji:"👑", name:"100 cravings beaten", check: (h,b) => b >= 100},
+];
+
+function hoursClean(){
+  if(!state.quitStart) return 0;
+  return Math.max(0, (Date.now() - new Date(state.quitStart).getTime()) / MS_HOUR);
+}
+
+function fmtMoney(n){ return (state.profile?.currency||"$") + n.toFixed(2); }
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  $("topbar").classList.toggle("hidden", id === "screen-ob-welcome" || id.startsWith("screen-ob-"));
+  window.scrollTo(0,0);
+}
+
+/* ---------- ONBOARDING ---------- */
+let obDraft = { product:null, dailyUnits:10, unitCost:0.5, currency:"$", motivation:"", ifThen:"", approach:null, taperWeeks:3 };
+
+$("obStartBtn").addEventListener("click", () => showScreen("screen-ob-product"));
+
+document.querySelectorAll("#productChips .chip").forEach(c => c.addEventListener("click", () => {
+  document.querySelectorAll("#productChips .chip").forEach(x=>x.classList.remove("selected"));
+  c.classList.add("selected");
+  obDraft.product = c.getAttribute("data-v");
+  $("obProductNext").disabled = false;
+  $("usageLabel").textContent = obDraft.product === "cigarettes" ? "Cigarettes per day" :
+    obDraft.product === "vape" ? "Pods/cartridges per day (approx.)" :
+    obDraft.product === "pouches" ? "Pouches per day" : "Units per day";
+}));
+$("obProductNext").addEventListener("click", () => showScreen("screen-ob-usage"));
+
+$("obUsageNext").addEventListener("click", () => {
+  obDraft.dailyUnits = Math.max(1, parseFloat($("dailyUnits").value) || 1);
+  obDraft.unitCost = Math.max(0, parseFloat($("unitCost").value) || 0);
+  obDraft.currency = $("currency").value.trim() || "$";
+  showScreen("screen-ob-why");
+});
+
+$("obWhyNext").addEventListener("click", () => {
+  obDraft.motivation = $("motivationInput").value.trim();
+  obDraft.ifThen = $("ifThenInput").value.trim();
+  showScreen("screen-ob-approach");
+});
+
+document.querySelectorAll('#screen-ob-approach .toolcard').forEach(c => c.addEventListener("click", () => {
+  document.querySelectorAll('#screen-ob-approach .toolcard').forEach(x=>x.style.borderColor="#213027");
+  c.style.borderColor = "var(--accent)";
+  obDraft.approach = c.getAttribute("data-approach");
+  $("taperWeeksWrap").classList.toggle("hidden", obDraft.approach !== "taper");
+  $("obApproachNext").disabled = false;
+}));
+
+$("obApproachNext").addEventListener("click", () => {
+  obDraft.taperWeeks = parseInt($("taperWeeks").value, 10);
+  const summary = obDraft.approach === "cold"
+    ? "You're quitting completely starting now. Your clean clock starts the moment you finish setup."
+    : `You're tapering over ${obDraft.taperWeeks} weeks, then quitting completely. We'll show you reduction targets on your Plan screen.`;
+  $("obSummary").textContent = summary;
+  showScreen("screen-ob-confirm");
+});
+
+$("obFinishBtn").addEventListener("click", () => {
+  const now = new Date().toISOString();
+  state.profile = {
+    product: obDraft.product, dailyUnits: obDraft.dailyUnits, unitCost: obDraft.unitCost,
+    currency: obDraft.currency, motivation: obDraft.motivation, ifThen: obDraft.ifThen,
+    approach: obDraft.approach, taperWeeks: obDraft.taperWeeks
+  };
+  state.quitStart = now;
+  state.firstStart = now;
+  save();
+  renderHome();
+  showScreen("screen-home");
+});
+
+/* ---------- HOME ---------- */
+function nextMilestone(){
+  const h = hoursClean();
+  const list = applicableMilestones();
+  for(const m of list){ if(h < m.h) return m; }
+  return null;
+}
+function prevMilestoneH(target){
+  const list = applicableMilestones();
+  let prev = 0;
+  for(const m of list){ if(m === target) break; prev = m.h; }
+  return prev;
+}
+
+function renderHome(){
+  const h = hoursClean();
+  const days = Math.floor(h/24), hrs = Math.floor(h%24);
+  $("cleanTime").textContent = days > 0 ? `${days}d ${hrs}h` : `${hrs}h ${Math.floor((h%1)*60)}m`;
+
+  const moneySaved = (h/24) * state.profile.dailyUnits * state.profile.unitCost;
+  $("statMoney").textContent = fmtMoney(moneySaved);
+  $("statAvoided").textContent = Math.floor((h/24) * state.profile.dailyUnits);
+  $("statBeaten").textContent = state.totalBeaten;
+
+  const nm = nextMilestone();
+  if(nm){
+    const prevH = prevMilestoneH(nm);
+    const pct = Math.min(100, Math.max(0, ((h - prevH) / (nm.h - prevH)) * 100));
+    $("nextMilestoneTitle").textContent = "Next: " + nm.title;
+    $("nextMilestoneBar").style.width = pct + "%";
+    $("nextMilestoneSub").textContent = nm.desc;
+  } else {
+    $("nextMilestoneTitle").textContent = "All listed milestones reached 🎉";
+    $("nextMilestoneBar").style.width = "100%";
+    $("nextMilestoneSub").textContent = "You're well past the major health recovery points. Keep going.";
+  }
+  checkBadges();
+}
+
+let homeTimer = setInterval(() => { if(!$("screen-home").classList.contains("hidden")) renderHome(); }, 30000);
+
+/* ---------- SOS FLOW ---------- */
+let sos = { intensity:null, trigger:null, toolsUsed:[], waveTimer:null };
+
+$("sosBtn").addEventListener("click", () => {
+  sos = { intensity:null, trigger:null, toolsUsed:[] };
+  $("motivationReminder").textContent = state.profile.motivation
+    ? `Remember: "${state.profile.motivation}"` : "You've got this.";
+  document.querySelectorAll("#intensityRow button").forEach(b=>b.remove());
+  for(let i=1;i<=5;i++){
+    const b = document.createElement("button");
+    b.textContent = i; b.dataset.v = i;
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#intensityRow button").forEach(x=>x.classList.remove("selected"));
+      b.classList.add("selected"); sos.intensity = i;
+    });
+    $("intensityRow").appendChild(b);
+  }
+  document.querySelectorAll("#triggerChips .chip").forEach(c=>c.classList.remove("selected"));
+  showScreen("screen-sos-checkin");
+});
+
+document.querySelectorAll("#triggerChips .chip").forEach(c => c.addEventListener("click", () => {
+  document.querySelectorAll("#triggerChips .chip").forEach(x=>x.classList.remove("selected"));
+  c.classList.add("selected"); sos.trigger = c.getAttribute("data-v");
+}));
+
+$("sosCheckinNext").addEventListener("click", () => {
+  showScreen("screen-sos-wave");
+  startWave();
+});
+
+function startWave(){
+  clearInterval(sos.waveTimer);
+  const total = 180; // 3 minutes
+  let elapsed = 0;
+  const captions = ["Notice the urge without acting on it.", "It's rising — that's normal, let it.", "This is the peak. It cannot stay this strong.", "Feel it starting to loosen its grip.", "It's fading now."];
+  function tick(){
+    const pct = Math.min(100, (elapsed/total)*100);
+    $("waveFill").style.height = pct + "%";
+    const remaining = Math.max(0, total - elapsed);
+    $("waveTime").textContent = Math.floor(remaining/60) + ":" + String(remaining%60).padStart(2,"0");
+    $("waveCaption").textContent = captions[Math.min(captions.length-1, Math.floor(pct/20))];
+    elapsed += 1;
+    if(elapsed > total + 30) clearInterval(sos.waveTimer);
+  }
+  tick();
+  sos.waveTimer = setInterval(tick, 1000);
+}
+
+$("waveToolsBtn").addEventListener("click", () => showScreen("screen-sos-tools"));
+$("toolsBackToWave").addEventListener("click", () => showScreen("screen-sos-wave"));
+$("waveSkipBtn").addEventListener("click", () => { clearInterval(sos.waveTimer); showScreen("screen-sos-outcome"); });
+
+document.querySelectorAll("#screen-sos-tools .toolcard, #screen-toolbox .toolcard").forEach(card => {
+  card.addEventListener("click", () => {
+    const tool = card.getAttribute("data-tool");
+    const inSos = !card.closest("#screen-toolbox");
+    if(inSos) sos.toolsUsed.push(tool);
+    if(tool === "breathe"){ showScreen("screen-tool-breathe"); runBreathing(); }
+    if(tool === "reframe"){ $("rf1").value=""; $("rf2").value=""; $("rf3").value=""; showScreen("screen-tool-reframe"); }
+    if(tool === "distract"){ showScreen("screen-tool-distract"); }
+    if(tool === "why"){
+      $("whyMotivation").textContent = state.profile.motivation || "(not set — add one in Settings)";
+      $("whyIfThen").textContent = state.profile.ifThen || "(not set — add one in Settings)";
+      showScreen("screen-tool-why");
+    }
+  });
+});
+
+let breathTimer = null;
+function runBreathing(){
+  clearInterval(breathTimer);
+  const circle = $("breathCircle"); const label = $("breathLabel");
+  let cycle = 0;
+  const phases = [{text:"In", cls:"grow", dur:4000},{text:"Hold", cls:"grow", dur:7000},{text:"Out", cls:"shrink", dur:8000}];
+  let pi = 0;
+  function next(){
+    const p = phases[pi];
+    circle.textContent = p.text; circle.classList.remove("grow","shrink");
+    if(p.cls) circle.classList.add(p.cls);
+    pi = (pi+1) % phases.length; if(pi===0) cycle++;
+    label.textContent = cycle >= 3 ? "Nice work. Tap done when ready." : `4-7-8 breathing — cycle ${cycle+1} of 3`;
+    breathTimer = setTimeout(next, p.dur);
+  }
+  next();
+}
+$("breatheDoneBtn").addEventListener("click", () => { clearInterval(breathTimer); backToSosOrToolbox(); });
+$("reframeDoneBtn").addEventListener("click", backToSosOrToolbox);
+$("distractDoneBtn").addEventListener("click", backToSosOrToolbox);
+$("whyDoneBtn").addEventListener("click", backToSosOrToolbox);
+
+function backToSosOrToolbox(){
+  if($("screen-toolbox").dataset.active === "1"){ showScreen("screen-toolbox"); }
+  else showScreen("screen-sos-tools");
+}
+
+$("outcomeWinBtn").addEventListener("click", () => {
+  state.totalBeaten += 1;
+  state.cravings.unshift({ date:new Date().toISOString(), intensity:sos.intensity, trigger:sos.trigger, toolsUsed:sos.toolsUsed, outcome:"win" });
+  save();
+  showScreen("screen-win");
+});
+$("winHomeBtn").addEventListener("click", () => { renderHome(); showScreen("screen-home"); });
+
+$("outcomeSlipBtn").addEventListener("click", () => { $("slipNote").value=""; $("slipLesson").value=""; showScreen("screen-slip"); });
+
+$("slipContinueBtn").addEventListener("click", () => {
+  state.cravings.unshift({ date:new Date().toISOString(), intensity:sos.intensity, trigger:sos.trigger, toolsUsed:sos.toolsUsed,
+    outcome:"slip", note:$("slipNote").value.trim(), lesson:$("slipLesson").value.trim() });
+  state.quitStart = new Date().toISOString();
+  save();
+  renderHome();
+  showScreen("screen-home");
+});
+
+/* ---------- TOOLBOX (standalone entry) ---------- */
+$("toolboxBtn").addEventListener("click", () => {
+  $("screen-toolbox").dataset.active = "1";
+  showScreen("screen-toolbox");
+});
+document.querySelectorAll("#screen-toolbox .toolcard").forEach(card => card.addEventListener("click", () => {
+  const tool = card.getAttribute("data-tool");
+  if(tool === "why"){
+    $("whyMotivation").textContent = state.profile.motivation || "(not set)";
+    $("whyIfThen").textContent = state.profile.ifThen || "(not set)";
+  }
+}));
+
+/* ---------- PLAN ---------- */
+$("planBtn").addEventListener("click", () => { renderPlan(); showScreen("screen-plan"); });
+
+function renderPlan(){
+  const start = new Date(state.quitStart);
+  $("planQuitInfo").textContent = `Started ${start.toLocaleDateString()} · Approach: ${state.profile.approach === "cold" ? "Quit now" : "Gradual taper"}`;
+
+  if(state.profile.approach === "taper"){
+    $("taperCard").style.display = "";
+    const weeks = state.profile.taperWeeks;
+    const startUnits = state.profile.dailyUnits;
+    let html = "";
+    for(let w=1; w<=weeks; w++){
+      const target = Math.max(0, Math.round(startUnits * (1 - w/weeks)));
+      const wkStart = new Date(start.getTime() + (w-1)*7*MS_DAY);
+      html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--card2);">
+        <span>Week ${w} (${wkStart.toLocaleDateString()})</span><b style="color:var(--text)">${target}/day</b></div>`;
+    }
+    html += `<div style="display:flex; justify-content:space-between; padding:6px 0;"><span>After week ${weeks}</span><b style="color:var(--accent)">0 — fully quit</b></div>`;
+    $("taperList").innerHTML = html;
+  } else {
+    $("taperCard").style.display = "none";
+  }
+
+  const h = hoursClean();
+  const list = applicableMilestones();
+  $("milestoneTimeline").innerHTML = list.map(m => `
+    <div class="tl-item">
+      <div class="tl-dot ${h >= m.h ? "done" : ""}"></div>
+      <div class="tl-title">${m.title}</div>
+      <div class="tl-sub">${m.desc}</div>
+    </div>`).join("");
+}
+
+/* ---------- HISTORY ---------- */
+$("historyBtn").addEventListener("click", () => { renderHistory(); showScreen("screen-history"); });
+
+function triggerLabel(t){ return {stress:"Stress", social:"Social", afterMeal:"After meal", boredom:"Boredom", habit:"Habit/routine", other:"Other"}[t] || t || "—"; }
+
+function renderHistory(){
+  const counts = {};
+  state.cravings.forEach(c => { if(c.trigger) counts[c.trigger] = (counts[c.trigger]||0)+1; });
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  if(top && top[1] >= 2){
+    $("insightCard").style.display = "";
+    $("insightText").textContent = `Your most common trigger so far is "${triggerLabel(top[0])}" (${top[1]} times). Consider adding an if-then plan for it in Settings.`;
+  } else {
+    $("insightCard").style.display = "none";
+  }
+
+  const list = $("historyList");
+  list.innerHTML = "";
+  if(state.cravings.length === 0){
+    list.innerHTML = '<div class="empty-state">No cravings logged yet. Your first one will show up here.</div>';
+    return;
+  }
+  state.cravings.forEach(c => {
+    const d = new Date(c.date);
+    const div = document.createElement("div");
+    div.className = "entry";
+    const badge = c.outcome === "win" ? '<span class="badge">Beaten 💪</span>' : '<span class="badge slip">Slip</span>';
+    div.innerHTML = `<div class="meta"><span>${badge}${triggerLabel(c.trigger)} · intensity ${c.intensity||"–"}/5</span><span>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>
+      ${c.note ? `<div class="txt">${escapeHtml(c.note)}</div>` : ""}
+      ${c.lesson ? `<div class="txt" style="color:var(--muted); margin-top:4px;">Lesson: ${escapeHtml(c.lesson)}</div>` : ""}`;
+    list.appendChild(div);
+  });
+}
+function escapeHtml(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+/* ---------- BADGES ---------- */
+$("badgesBtn").addEventListener("click", () => { renderBadges(); showScreen("screen-badges"); });
+function checkBadges(){
+  const h = hoursClean();
+  BADGES.forEach(b => {
+    if(!state.badgesUnlocked.includes(b.key) && b.check(h, state.totalBeaten)){
+      state.badgesUnlocked.push(b.key);
+    }
+  });
+  save();
+}
+function renderBadges(){
+  $("badgeGrid").innerHTML = BADGES.map(b => {
+    const unlocked = state.badgesUnlocked.includes(b.key);
+    return `<div class="badge-tile ${unlocked?"":"locked"}"><div class="bemoji">${b.emoji}</div><div class="bname">${b.name}</div></div>`;
+  }).join("");
+}
+
+/* ---------- SETTINGS ---------- */
+function openSettings(){
+  $("setDailyUnits").value = state.profile.dailyUnits;
+  $("setUnitCost").value = state.profile.unitCost;
+  $("setCurrency").value = state.profile.currency;
+  $("setMotivation").value = state.profile.motivation || "";
+  $("setIfThen").value = state.profile.ifThen || "";
+  showScreen("screen-settings");
+}
+$("settingsBtn2").addEventListener("click", openSettings);
+
+$("saveSettingsBtn").addEventListener("click", () => {
+  state.profile.dailyUnits = Math.max(1, parseFloat($("setDailyUnits").value) || 1);
+  state.profile.unitCost = Math.max(0, parseFloat($("setUnitCost").value) || 0);
+  state.profile.currency = $("setCurrency").value.trim() || "$";
+  state.profile.motivation = $("setMotivation").value.trim();
+  state.profile.ifThen = $("setIfThen").value.trim();
+  save();
+  renderHome();
+  showScreen("screen-home");
+});
+
+$("clearDataBtn").addEventListener("click", () => {
+  if(!confirm("Clear all data and start over from onboarding?")) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+/* ---------- NAV ---------- */
+document.querySelectorAll(".backToHome").forEach(b => b.addEventListener("click", () => { renderHome(); showScreen("screen-home"); }));
+document.querySelectorAll(".backTo").forEach(b => b.addEventListener("click", () => showScreen(b.getAttribute("data-target"))));
+
+/* ---------- INIT ---------- */
+if(state.profile){
+  renderHome();
+  showScreen("screen-home");
+} else {
+  showScreen("screen-ob-welcome");
+}
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
